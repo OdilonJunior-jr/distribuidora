@@ -1,0 +1,737 @@
+<!DOCTYPE html>
+<html lang="pt-BR" class="scroll-smooth">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Adega Express | App de Delivery</title>
+    
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        brand: '#7a0000',
+                        brandHover: '#5c0000',
+                        brandLight: '#fdf2f2',
+                        demo: '#0ea5e9',
+                    },
+                    fontFamily: { sans: ['Inter', 'sans-serif'] }
+                }
+            }
+        }
+    </script>
+
+    <style>
+        body { 
+            -webkit-tap-highlight-color: transparent; 
+            background-color: #f8fafc;
+            color: #1e293b; 
+        }
+        .scrollbar-hide::-webkit-scrollbar { display: none; }
+        .scrollbar-hide { -ms-overflow-style: none; scrollbar-width: none; }
+        
+        @media (min-width: 768px) {
+            .modal-enter-desktop { animation: fadeInScale 0.3s cubic-bezier(0.16, 1, 0.3, 1) forwards; }
+        }
+        @keyframes fadeInScale { from { transform: scale(0.97); opacity: 0; } to { transform: scale(1); opacity: 1; } }
+
+        .safe-bottom { padding-bottom: env(safe-area-inset-bottom, 20px); }
+        .line-clamp-2 { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+
+        .glass-panel {
+            background: rgba(255, 255, 255, 0.90);
+            backdrop-filter: blur(16px);
+            -webkit-backdrop-filter: blur(16px);
+            border-bottom: 1px solid rgba(226, 232, 240, 0.8);
+            box-shadow: 0 4px 30px rgba(0, 0, 0, 0.03);
+        }
+        
+        .beacon-pulse {
+            animation: pulse-ring 2s cubic-bezier(0.215, 0.61, 0.355, 1) infinite;
+        }
+        @keyframes pulse-ring {
+            0% { transform: scale(0.8); box-shadow: 0 0 0 0 rgba(14, 165, 233, 0.7); }
+            70% { transform: scale(1); box-shadow: 0 0 0 10px rgba(14, 165, 233, 0); }
+            100% { transform: scale(0.8); box-shadow: 0 0 0 0 rgba(14, 165, 233, 0); }
+        }
+        
+        .scroll-mt-category { scroll-margin-top: 150px; }
+    </style>
+</head>
+<body class="overflow-hidden antialiased selection:bg-brand selection:text-white bg-slate-50" id="app-body">
+
+    <button onclick="toggleDemoMode()" id="btn-demo-mode" class="fixed top-6 right-6 z-[100] glass-panel text-gray-700 px-5 py-2.5 rounded-full text-xs font-semibold shadow-lg flex items-center gap-2 transition-all hover:text-black hover:scale-105 border border-gray-200">
+        <i class="fa-solid fa-chalkboard-user text-demo"></i> <span id="demo-text">Apresentação: OFF</span>
+    </button>
+
+    <div id="tutorial-modal" class="fixed inset-0 z-[120] hidden flex items-center justify-center p-4">
+        <div class="absolute inset-0 bg-slate-900/40 backdrop-blur-sm transition-opacity" onclick="closeTutorial()"></div>
+        <div class="glass-panel w-full max-w-sm rounded-2xl p-6 relative z-10 text-gray-800 shadow-2xl transform scale-95 opacity-0 transition-all duration-300" id="tutorial-card">
+            <button onclick="closeTutorial()" class="absolute top-4 right-4 text-gray-400 hover:text-gray-900 transition-colors w-8 h-8 flex items-center justify-center bg-gray-100/50 rounded-full">
+                <i class="fa-solid fa-xmark"></i>
+            </button>
+            <div class="w-12 h-12 rounded-2xl bg-sky-50 text-demo flex items-center justify-center mb-5 border border-sky-100 shadow-inner">
+                <i id="tut-icon" class="fa-solid fa-lightbulb text-lg"></i>
+            </div>
+            <h3 id="tut-title" class="text-lg font-bold mb-2 tracking-tight text-slate-900">Título</h3>
+            <p id="tut-desc" class="text-slate-600 text-sm leading-relaxed mb-6">Descrição</p>
+            <button onclick="closeTutorial()" class="w-full bg-demo hover:bg-sky-600 text-white font-semibold py-2.5 rounded-xl transition-all shadow-md hover:shadow-lg active:scale-[0.98] text-sm">Entendido</button>
+        </div>
+    </div>
+
+    <div id="screen-hero" class="fixed inset-0 z-[60] flex flex-col transition-transform duration-700 cubic-bezier(0.16, 1, 0.3, 1) bg-brand">
+        <div class="absolute inset-0 bg-[url('https://images.unsplash.com/photo-1597075687490-8f673c6c17f6?q=80&w=2000')] bg-cover bg-center opacity-20 mix-blend-multiply"></div>
+        <div class="absolute inset-0 bg-gradient-to-t from-slate-900 via-brand/95 to-brand/80"></div>
+        
+        <div class="relative z-10 flex flex-col h-full p-6 pb-12 w-full items-center justify-center">
+            <div class="w-full max-w-sm relative flex flex-col items-center">
+                <button onclick="showTutorial('A Sua Cara!', 'Deixamos o aplicativo com as cores e a logomarca da sua adega. Seu cliente vai sentir que tem um app exclusivo seu, passando muito mais confiança.', 'fa-paint-roller')" class="demo-beacon hidden absolute -top-4 -right-2 w-7 h-7 bg-demo rounded-full beacon-pulse z-40 text-white flex items-center justify-center shadow-lg"><i class="fa-solid fa-info text-xs"></i></button>
+
+                <div class="w-20 h-20 bg-white/10 backdrop-blur-md rounded-2xl flex items-center justify-center shadow-2xl mb-6 border border-white/20">
+                    <i class="fa-solid fa-wine-bottle text-white text-3xl"></i>
+                </div>
+                
+                <h1 class="text-3xl font-extrabold text-white tracking-tight mb-3 text-center">Adega Express</h1>
+                <p class="text-white/80 text-sm font-medium mb-10 leading-relaxed text-center px-4">
+                    A melhor seleção de bebidas, gelo e conveniência entregue na sua porta.
+                </p>
+                
+                <button onclick="enterApp()" class="w-full glass-panel text-brand py-3.5 rounded-xl font-bold text-sm shadow-xl hover:bg-white hover:scale-[1.02] transition-all flex items-center justify-center gap-3">
+                    Acessar Cardápio
+                    <i class="fa-solid fa-arrow-right"></i>
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <div id="screen-main" class="h-screen overflow-y-auto pb-32 opacity-0 pointer-events-none transition-all duration-500 relative scroll-smooth w-full">
+        
+        <header class="glass-panel sticky top-0 z-30 w-full">
+            <div class="max-w-7xl mx-auto relative px-4 sm:px-6 lg:px-8">
+                <div class="py-4 flex items-center gap-4">
+                    <div class="w-12 h-12 rounded-xl border border-gray-100 bg-white shadow-sm flex items-center justify-center flex-shrink-0 relative">
+                        <button onclick="showTutorial('Sem Baixar Nada', 'Seu cliente não precisa instalar aplicativo nenhum. É só clicar no link que você mandar no WhatsApp ou colocar no Instagram, e o cardápio abre na hora!', 'fa-bolt')" class="demo-beacon hidden absolute -top-2 -right-2 w-5 h-5 bg-demo rounded-full beacon-pulse z-40 text-white flex items-center justify-center shadow-md"><i class="fa-solid fa-info text-[8px]"></i></button>
+                        <i class="fa-solid fa-wine-glass text-brand text-xl"></i>
+                    </div>
+                    <div>
+                        <h1 class="text-lg md:text-xl font-bold text-slate-900 leading-tight">Adega Express</h1>
+                        <div class="flex items-center gap-2 text-xs text-slate-500 mt-1 font-medium">
+                            <span class="text-brand bg-brandLight px-1.5 py-0.5 rounded flex items-center gap-1 font-semibold"><i class="fa-solid fa-star text-[10px]"></i> 4.9</span>
+                            <span class="text-gray-300">•</span>
+                            <span>Aberto até as 00h</span>
+                        </div>
+                    </div>
+                </div>
+                
+                <nav class="w-full overflow-x-auto scrollbar-hide relative pb-3 pt-1">
+                    <div class="flex gap-2 min-w-max md:min-w-0 md:flex-wrap relative" id="category-nav"></div>
+                    <button onclick="showTutorial('Tudo Organizado', 'Dividimos suas bebidas por categorias. Assim, o cliente acha a cerveja ou o destilado rapidinho, sem ficar perdido rodando a tela.', 'fa-bars-staggered')" class="demo-beacon hidden absolute right-2 top-1 w-6 h-6 bg-demo rounded-full beacon-pulse z-40 text-white flex items-center justify-center shadow-md"><i class="fa-solid fa-info text-[10px]"></i></button>
+                </nav>
+            </div>
+        </header>
+
+        <main class="max-w-7xl mx-auto w-full min-h-screen relative pt-4 px-4 sm:px-6 lg:px-8" id="menu-container">
+            </main>
+    </div>
+
+    <div id="product-modal" class="fixed inset-0 z-[90] hidden items-center justify-center p-4 md:p-6">
+        <div class="absolute inset-0 bg-slate-900/60 backdrop-blur-md transition-opacity" onclick="closeProductModal()"></div>
+        
+        <div class="absolute bottom-0 md:relative md:bottom-auto w-full md:max-w-3xl bg-white rounded-t-3xl md:rounded-2xl shadow-2xl max-h-[90vh] md:max-h-[80vh] flex flex-col md:flex-row modal-enter-mobile md:modal-enter-desktop z-10 overflow-hidden">
+            
+            <div class="relative h-48 md:h-auto md:w-5/12 md:flex-shrink-0 bg-slate-100 flex items-center justify-center">
+                <img id="modal-img" src="" class="w-full h-full object-cover">
+                <div class="absolute inset-0 bg-gradient-to-t from-black/40 via-transparent to-transparent md:hidden"></div>
+                <button onclick="closeProductModal()" class="absolute top-4 right-4 md:top-4 md:right-4 glass-panel text-slate-700 w-8 h-8 rounded-full flex items-center justify-center hover:bg-white transition-all z-20 shadow-sm">
+                    <i class="fa-solid fa-xmark text-sm"></i>
+                </button>
+            </div>
+            
+            <div class="flex flex-col flex-1 max-h-full overflow-hidden bg-white">
+                <div class="flex-1 overflow-y-auto relative z-10 scrollbar-hide">
+                    <div class="px-5 py-5">
+                        <h2 id="modal-title" class="text-lg md:text-xl font-bold text-slate-900 leading-tight"></h2>
+                        <p id="modal-desc" class="text-slate-500 text-xs mt-2 leading-relaxed"></p>
+                        <div class="mt-4 font-bold text-brand text-lg" id="modal-base-price"></div>
+                    </div>
+
+                    <div class="px-5 pb-5 relative" id="upsell-section">
+                        <button onclick="showTutorial('Venda Mais no Automático', 'A mágica está aqui! O cliente pede um Gin, e o sistema já oferece o gelo e o energético. Você aumenta o valor da venda sem precisar gastar saliva.', 'fa-arrow-trend-up')" class="demo-beacon hidden absolute right-6 top-3 w-6 h-6 bg-demo rounded-full beacon-pulse z-40 text-white flex items-center justify-center shadow-md"><i class="fa-solid fa-info text-[10px]"></i></button>
+
+                        <div class="mb-3 flex items-center gap-2 pt-4 border-t border-slate-100">
+                            <i class="fa-solid fa-layer-group text-brand text-xs"></i>
+                            <h3 class="font-bold text-slate-800 text-xs uppercase tracking-wider">Adicionais Sugeridos</h3>
+                        </div>
+                        <div id="toppings-list" class="space-y-2"></div>
+                    </div>
+                </div>
+                
+                <div class="p-4 md:p-5 bg-slate-50 border-t border-slate-200 pb-safe z-20 mt-auto">
+                    <div class="flex flex-col sm:flex-row items-center gap-3">
+                        <div class="flex items-center border border-slate-300 rounded-xl bg-white h-12 shadow-sm w-full sm:w-auto">
+                            <button onclick="changeModalQtd(-1)" class="flex-1 sm:w-12 h-full text-brand flex items-center justify-center hover:bg-slate-50 transition-colors rounded-l-xl"><i class="fa-solid fa-minus text-xs"></i></button>
+                            <span id="modal-qtd" class="w-10 text-center font-bold text-slate-900 text-sm">1</span>
+                            <button onclick="changeModalQtd(1)" class="flex-1 sm:w-12 h-full text-brand flex items-center justify-center hover:bg-slate-50 transition-colors rounded-r-xl"><i class="fa-solid fa-plus text-xs"></i></button>
+                        </div>
+                        <button onclick="confirmAddToCart()" class="w-full sm:flex-1 bg-brand text-white font-bold h-12 rounded-xl hover:bg-brandHover transition-all flex items-center justify-between px-5 active:scale-[0.98] shadow-md shadow-brand/20">
+                            <span class="text-sm tracking-wide">Adicionar</span>
+                            <span id="modal-total-price" class="text-sm font-extrabold">R$ 0,00</span>
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="pointer-events-none fixed bottom-6 left-0 right-0 z-[65] flex justify-center px-4 md:hidden">
+        <button onclick="showTutorial('Carrinho Esperto', 'O botão de finalizar o pedido fica sempre na tela. Facilita tanto a vida do cliente que ele não desiste da compra no meio do caminho.', 'fa-cart-shopping')" class="demo-beacon hidden absolute -top-4 right-2 w-6 h-6 bg-demo rounded-full beacon-pulse pointer-events-auto z-50 text-white flex items-center justify-center shadow-md"><i class="fa-solid fa-info text-[10px]"></i></button>
+
+        <div id="cart-float-btn" onclick="toggleCheckout(true)" class="pointer-events-auto w-full bg-slate-900 text-white p-3.5 rounded-2xl shadow-xl flex justify-between items-center transform translate-y-32 transition-all duration-500 cursor-pointer relative">
+            <div class="flex items-center gap-3">
+                <div class="bg-brand text-white w-8 h-8 rounded-lg flex items-center justify-center text-xs font-bold shadow-inner border border-brandHover" id="cart-count">0</div>
+                <span class="font-bold text-sm tracking-wide">Finalizar Pedido</span>
+            </div>
+            <div class="font-bold text-sm text-brandLight" id="cart-total-float">R$ 0,00</div>
+        </div>
+    </div>
+
+    <div id="checkout-overlay" class="fixed inset-0 z-[75] bg-slate-900/60 backdrop-blur-sm opacity-0 hidden transition-opacity duration-300 md:hidden" onclick="toggleCheckout(false)"></div>
+
+    <div id="checkout-panel" class="fixed z-[80] bottom-0 left-0 md:left-auto md:right-0 md:top-0 w-full md:w-[400px] h-[95vh] md:h-screen bg-slate-50 rounded-t-3xl md:rounded-none shadow-[0_-10px_40px_-15px_rgba(0,0,0,0.3)] md:shadow-2xl transform translate-y-full md:translate-y-0 md:translate-x-full transition-transform duration-500 flex flex-col md:border-l md:border-slate-200">
+        
+        <div class="p-4 md:px-6 md:py-5 border-b border-slate-200 flex justify-between items-center bg-white sticky top-0 z-10 rounded-t-3xl md:rounded-none">
+            <h2 class="font-bold text-base text-slate-900 flex items-center gap-2">
+                <i class="fa-solid fa-bag-shopping text-brand"></i> Sua Sacola
+            </h2>
+            <button onclick="toggleCheckout(false)" class="text-slate-400 w-8 h-8 rounded-full flex items-center justify-center bg-slate-100 hover:bg-slate-200 hover:text-slate-700 transition-colors md:hidden">
+                <i class="fa-solid fa-chevron-down text-sm"></i>
+            </button>
+        </div>
+        
+        <div class="flex-1 overflow-y-auto p-4 md:px-6 space-y-5 scrollbar-hide">
+            
+            <div class="bg-white rounded-xl p-4 border border-slate-200 shadow-sm relative">
+                <div id="cart-items" class="space-y-3"></div>
+            </div>
+
+            <div class="bg-white rounded-xl p-4 border border-slate-200 shadow-sm">
+                <h3 class="font-bold text-slate-800 mb-3 text-[11px] uppercase tracking-wider flex items-center gap-2"><i class="fa-solid fa-map-location-dot text-brand"></i> Retirada ou Entrega</h3>
+                <div class="flex bg-slate-100 p-1 rounded-lg mb-4">
+                    <label class="flex-1 cursor-pointer">
+                        <input type="radio" name="order-type" value="delivery" class="peer hidden" checked onchange="toggleOrderType()">
+                        <div class="text-center text-xs font-bold py-2 rounded-md peer-checked:bg-white peer-checked:shadow peer-checked:text-brand text-slate-500 transition-all">Delivery</div>
+                    </label>
+                    <label class="flex-1 cursor-pointer">
+                        <input type="radio" name="order-type" value="pickup" class="peer hidden" onchange="toggleOrderType()">
+                        <div class="text-center text-xs font-bold py-2 rounded-md peer-checked:bg-white peer-checked:shadow peer-checked:text-brand text-slate-500 transition-all">Retirar na Loja</div>
+                    </label>
+                </div>
+                
+                <div id="address-box" class="space-y-2.5">
+                    <input type="text" id="inp-rua" placeholder="Rua / Avenida" class="w-full p-2.5 rounded-lg bg-slate-50 border border-slate-200 text-xs text-slate-900 focus:outline-none focus:border-brand">
+                    <div class="flex gap-2.5">
+                        <input type="text" id="inp-num" placeholder="Número" class="w-1/3 p-2.5 rounded-lg bg-slate-50 border border-slate-200 text-xs text-slate-900 focus:outline-none focus:border-brand">
+                        <input type="text" id="inp-bairro" placeholder="Bairro" class="w-2/3 p-2.5 rounded-lg bg-slate-50 border border-slate-200 text-xs text-slate-900 focus:outline-none focus:border-brand">
+                    </div>
+                </div>
+            </div>
+
+            <div class="bg-white rounded-xl p-4 border border-slate-200 shadow-sm relative">
+                <button onclick="showTutorial('Pedido Mastigado no WhatsApp', 'Acabou a confusão de áudio longo! O pedido cai no seu WhatsApp igual uma notinha: já somado, com endereço, troco e forma de pagamento.', 'fa-whatsapp')" class="demo-beacon hidden absolute right-4 top-3 w-6 h-6 bg-demo rounded-full beacon-pulse z-40 text-white flex items-center justify-center shadow-md"><i class="fa-solid fa-info text-[10px]"></i></button>
+
+                <h3 class="font-bold text-slate-800 mb-3 text-[11px] uppercase tracking-wider flex items-center gap-2"><i class="fa-solid fa-wallet text-brand"></i> Pagamento</h3>
+                <div class="space-y-2">
+                    <label class="flex items-center gap-3 p-2.5 border border-slate-200 rounded-lg cursor-pointer hover:bg-slate-50 has-[:checked]:border-brand has-[:checked]:bg-brandLight transition-all">
+                        <input type="radio" name="pay-type" value="Pix" checked onchange="togglePaymentDetails()" class="accent-brand w-4 h-4">
+                        <span class="text-xs font-bold text-slate-700"><i class="fa-brands fa-pix text-teal-600 mr-1.5 text-sm align-middle"></i> Pix (Pagar Agora)</span>
+                    </label>
+                    <label class="flex items-center gap-3 p-2.5 border border-slate-200 rounded-lg cursor-pointer hover:bg-slate-50 has-[:checked]:border-brand has-[:checked]:bg-brandLight transition-all">
+                        <input type="radio" name="pay-type" value="Cartão" onchange="togglePaymentDetails()" class="accent-brand w-4 h-4">
+                        <span class="text-xs font-bold text-slate-700"><i class="fa-regular fa-credit-card mr-1.5 text-slate-500 text-sm align-middle"></i> Cartão (Leva máquina)</span>
+                    </label>
+                    <label class="flex items-center gap-3 p-2.5 border border-slate-200 rounded-lg cursor-pointer hover:bg-slate-50 has-[:checked]:border-brand has-[:checked]:bg-brandLight transition-all">
+                        <input type="radio" name="pay-type" value="Dinheiro" onchange="togglePaymentDetails()" class="accent-brand w-4 h-4">
+                        <span class="text-xs font-bold text-slate-700"><i class="fa-solid fa-money-bill-wave mr-1.5 text-emerald-600 text-sm align-middle"></i> Dinheiro</span>
+                    </label>
+                </div>
+                
+                <div id="pix-box" class="mt-4 p-4 bg-slate-50 rounded-lg border border-slate-200">
+                    <label class="text-[10px] font-bold text-brand mb-2 block uppercase">Chave PIX da Adega</label>
+                    <div class="flex items-center gap-2">
+                        <input type="text" id="pix-key-input" value="CNPJ: 12.345.678/0001-90" readonly class="w-full p-2 rounded bg-white border border-slate-300 text-xs text-slate-700 font-medium focus:outline-none">
+                        <button onclick="copyPix()" class="bg-slate-800 text-white px-3 py-2 rounded hover:bg-black text-xs font-bold transition-colors">Copiar</button>
+                    </div>
+                    <p class="text-[10px] text-slate-500 mt-2 font-medium"><i class="fa-solid fa-circle-exclamation text-brand mr-1"></i> Comprovante via WhatsApp.</p>
+                </div>
+
+                <div id="change-box" class="hidden mt-4 p-4 bg-slate-50 rounded-lg border border-slate-200">
+                    <label class="text-[10px] font-bold text-brand mb-2 block uppercase">Troco para quanto?</label>
+                    <div class="relative">
+                        <span class="absolute left-3 top-1/2 transform -translate-y-1/2 text-slate-400 font-bold text-xs">R$</span>
+                        <input type="number" id="inp-troco" placeholder="Ex: 100" class="w-full pl-8 p-2 rounded bg-white border border-slate-300 text-xs text-slate-900 focus:outline-none focus:border-brand">
+                    </div>
+                </div>
+            </div>
+            
+            <div class="bg-white rounded-xl p-4 border border-slate-200 shadow-sm">
+                <h3 class="font-bold text-slate-800 mb-3 text-[11px] uppercase tracking-wider flex items-center gap-2"><i class="fa-solid fa-user text-brand"></i> Dados do Cliente</h3>
+                <input type="text" id="inp-nome" placeholder="Nome Completo" class="w-full p-2.5 rounded-lg bg-slate-50 border border-slate-200 text-xs text-slate-900 focus:outline-none focus:border-brand transition-all">
+            </div>
+        </div>
+        
+        <div class="p-4 md:px-6 md:py-5 bg-white border-t border-slate-200 pb-safe relative z-20 shadow-[0_-10px_40px_-15px_rgba(0,0,0,0.05)]">
+            <div class="flex justify-between items-end mb-4 px-1">
+                <span class="text-slate-500 text-xs font-bold tracking-wider uppercase">Total a Pagar</span>
+                <span class="text-xl font-extrabold text-brand" id="checkout-final-total">R$ 0,00</span>
+            </div>
+            <button onclick="sendWhatsAppOrder()" class="w-full bg-brand text-white font-bold py-3.5 rounded-xl flex items-center justify-center gap-2 hover:bg-brandHover active:scale-[0.98] transition-all shadow-md text-sm">
+                <span>Concluir via WhatsApp</span>
+                <i class="fa-solid fa-paper-plane"></i>
+            </button>
+        </div>
+    </div>
+
+    <div id="toast" class="fixed top-8 left-1/2 transform -translate-x-1/2 glass-panel !bg-slate-900/90 text-white px-5 py-2.5 rounded-full shadow-xl z-[100] text-xs font-bold tracking-wide opacity-0 -translate-y-4 transition-all duration-300 flex items-center gap-2 pointer-events-none border border-slate-700">
+        <i class="fa-solid fa-circle-check text-emerald-400 text-sm"></i> 
+        <span id="toast-msg">Adicionado com sucesso!</span>
+    </div>
+
+    <script>
+        const WHATSAPP_NUMBER = "5534999999999"; 
+        let isDemoMode = false;
+        const PLACEHOLDER_IMG = "https://placehold.co/400x400/f1f5f9/94a3b8?text=Sem+Foto";
+
+        const menuData = [
+            {
+                id: "destaques",
+                category: "Destaques & Combos",
+                items: [
+                    { id: 1, name: "Combo Gin Tanqueray", desc: "1 Gin 750ml + 4 Red Bulls + Especiarias.", price: 189.90, img: PLACEHOLDER_IMG, hasUpsell: true },
+                    { id: 2, name: "Combo Absolut Misto", desc: "1 Vodka 1L + 4 Sucos + Gelo 5kg.", price: 145.00, img: PLACEHOLDER_IMG, hasUpsell: true }
+                ]
+            },
+            {
+                id: "cervejas",
+                category: "Cervejas em Gelada",
+                items: [
+                    { id: 3, name: "Pack 6x Heineken", desc: "Long Neck 330ml. Estupidamente gelada.", price: 54.00, img: PLACEHOLDER_IMG, hasUpsell: false },
+                    { id: 4, name: "Amstel Latão 473ml", desc: "Unidade individual.", price: 5.50, img: PLACEHOLDER_IMG, hasUpsell: false },
+                    { id: 5, name: "Brahma Lata 350ml", desc: "Unidade.", price: 4.50, img: PLACEHOLDER_IMG, hasUpsell: false }
+                ]
+            },
+            {
+                id: "destilados",
+                category: "Destilados Premium",
+                items: [
+                    { id: 6, name: "Whisky J.W. Red Label", desc: "Garrafa original 1L lacrada.", price: 110.00, img: PLACEHOLDER_IMG, hasUpsell: true },
+                    { id: 7, name: "Gin Beefeater Dry", desc: "Garrafa 750ml original.", price: 125.00, img: PLACEHOLDER_IMG, hasUpsell: true },
+                    { id: 8, name: "Campari Tradicional", desc: "Garrafa 900ml.", price: 55.00, img: PLACEHOLDER_IMG, hasUpsell: true }
+                ]
+            },
+            {
+                id: "vinhos",
+                category: "Vinhos & Espumantes",
+                items: [
+                    { id: 9, name: "Casillero del Diablo", desc: "Cabernet Sauvignon 750ml.", price: 65.00, img: PLACEHOLDER_IMG, hasUpsell: false },
+                    { id: 10, name: "Chandon Brut", desc: "750ml. Perfeito para celebrar.", price: 115.00, img: PLACEHOLDER_IMG, hasUpsell: false }
+                ]
+            },
+            {
+                id: "sem-alcool",
+                category: "Sem Álcool & Sucos",
+                items: [
+                    { id: 11, name: "Red Bull Tradicional", desc: "Lata 250ml.", price: 12.00, img: PLACEHOLDER_IMG, hasUpsell: false },
+                    { id: 12, name: "Coca-Cola 2L", desc: "Refrigerante Pet 2 Litros.", price: 14.00, img: PLACEHOLDER_IMG, hasUpsell: false },
+                    { id: 13, name: "Água Mineral Sem Gás", desc: "Garrafa 500ml.", price: 3.00, img: PLACEHOLDER_IMG, hasUpsell: false }
+                ]
+            },
+            {
+                id: "conveniencia",
+                category: "Conveniência & Snacks",
+                items: [
+                    { id: 14, name: "Saco de Gelo 5kg", desc: "Gelo em cubos filtrado ideal para drinks.", price: 15.00, img: PLACEHOLDER_IMG, hasUpsell: false },
+                    { id: 15, name: "Carvão Premium 3kg", desc: "Carvão 100% vegetal para churrasco.", price: 22.00, img: PLACEHOLDER_IMG, hasUpsell: false },
+                    { id: 16, name: "Doritos Queijo Nacho", desc: "Pacote de salgadinho 140g.", price: 16.00, img: PLACEHOLDER_IMG, hasUpsell: false }
+                ]
+            }
+        ];
+
+        const toppingsData = [
+            { id: 101, name: "Saco de Gelo 5kg", price: 15.00 },
+            { id: 102, name: "1x Red Bull 250ml", price: 12.00 },
+            { id: 105, name: "1x Suco Del Valle 1L", price: 10.00 },
+            { id: 103, name: "Copos Térmicos (10 un)", price: 8.00 }
+        ];
+
+        let cart = [];
+        let currentSelection = null;
+        let currentModalQtd = 1;
+        let scrollSpyActive = true;
+
+        document.addEventListener('DOMContentLoaded', () => { 
+            renderCategories();
+            renderMenu(); 
+            initScrollSpy();
+        });
+
+        const formatCurrency = (val) => val.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
+
+        function toggleDemoMode() {
+            isDemoMode = !isDemoMode;
+            const btn = document.getElementById('btn-demo-mode');
+            const text = document.getElementById('demo-text');
+            const beacons = document.querySelectorAll('.demo-beacon');
+            
+            if (isDemoMode) {
+                text.innerText = 'Apresentação: ON';
+                btn.classList.replace('text-gray-700', 'text-demo');
+                btn.classList.add('border-demo/50', 'bg-sky-50/90');
+                beacons.forEach(b => b.classList.remove('hidden'));
+            } else {
+                text.innerText = 'Apresentação: OFF';
+                btn.classList.replace('text-demo', 'text-gray-700');
+                btn.classList.remove('border-demo/50', 'bg-sky-50/90');
+                beacons.forEach(b => b.classList.add('hidden'));
+                closeTutorial();
+            }
+        }
+
+        function showTutorial(title, desc, iconClass) {
+            document.getElementById('tut-title').innerText = title;
+            document.getElementById('tut-desc').innerText = desc;
+            document.getElementById('tut-icon').className = `fa-solid ${iconClass}`;
+            
+            const modal = document.getElementById('tutorial-modal');
+            const card = document.getElementById('tutorial-card');
+            modal.classList.remove('hidden');
+            setTimeout(() => {
+                card.classList.remove('scale-95', 'opacity-0');
+                card.classList.add('scale-100', 'opacity-100');
+            }, 10);
+        }
+
+        function closeTutorial() {
+            const modal = document.getElementById('tutorial-modal');
+            const card = document.getElementById('tutorial-card');
+            card.classList.remove('scale-100', 'opacity-100');
+            card.classList.add('scale-95', 'opacity-0');
+            setTimeout(() => { modal.classList.add('hidden'); }, 300);
+        }
+
+        function enterApp() {
+            document.getElementById('screen-hero').classList.add('-translate-y-full');
+            document.getElementById('app-body').classList.remove('overflow-hidden');
+            setTimeout(() => {
+                document.getElementById('screen-main').classList.remove('opacity-0', 'pointer-events-none');
+            }, 400);
+        }
+
+        function renderCategories() {
+            const nav = document.getElementById('category-nav');
+            let html = '';
+            menuData.forEach((cat, index) => {
+                const activeClass = index === 0 ? 'bg-slate-900 text-white font-bold shadow-md' : 'bg-white text-slate-600 font-semibold hover:bg-slate-50 border border-slate-200';
+                html += `<button data-target="${cat.id}" onclick="scrollToCat('${cat.id}')" class="cat-link px-5 py-2 rounded-full text-xs md:text-sm transition-all ${activeClass}">${cat.category}</button>`;
+            });
+            nav.innerHTML = html;
+        }
+
+        function scrollToCat(id) {
+            scrollSpyActive = false;
+            updateActiveCategory(id);
+            const el = document.getElementById(id);
+            const mainScreen = document.getElementById('screen-main');
+            
+            if (el && mainScreen) {
+                const topPos = el.offsetTop - 110; 
+                mainScreen.scrollTo({ top: topPos, behavior: 'smooth' });
+            }
+            setTimeout(() => { scrollSpyActive = true; }, 600);
+        }
+
+        function updateActiveCategory(id) {
+            document.querySelectorAll('.cat-link').forEach(link => {
+                if (link.dataset.target === id) {
+                    link.classList.remove('bg-white', 'text-slate-600', 'font-semibold', 'border', 'border-slate-200');
+                    link.classList.add('bg-slate-900', 'text-white', 'font-bold', 'shadow-md');
+                    link.scrollIntoView({ behavior: 'smooth', block: 'nearest', inline: 'center' });
+                } else {
+                    link.classList.remove('bg-slate-900', 'text-white', 'font-bold', 'shadow-md');
+                    link.classList.add('bg-white', 'text-slate-600', 'font-semibold', 'border', 'border-slate-200');
+                }
+            });
+        }
+
+        function initScrollSpy() {
+            const observerOptions = {
+                root: document.getElementById('screen-main'),
+                rootMargin: '-120px 0px -60% 0px',
+                threshold: 0
+            };
+
+            const observer = new IntersectionObserver((entries) => {
+                if (!scrollSpyActive) return;
+                entries.forEach(entry => {
+                    if (entry.isIntersecting) updateActiveCategory(entry.target.id);
+                });
+            }, observerOptions);
+
+            menuData.forEach(cat => {
+                const el = document.getElementById(cat.id);
+                if(el) observer.observe(el);
+            });
+        }
+
+        function renderMenu() {
+            const container = document.getElementById('menu-container');
+            let html = '';
+            // Tutorial da vitrine posicionado estrategicamente no topo dos produtos
+            html += `<button onclick="showTutorial('Sua Vitrine Online', 'Sua loja aberta na internet. Mesmo sem fotos em todos os itens, o visual fica limpo, chique e dá vontade de comprar.', 'fa-store')" class="demo-beacon hidden absolute right-8 top-4 w-6 h-6 bg-demo rounded-full beacon-pulse z-40 text-white flex items-center justify-center shadow-md"><i class="fa-solid fa-info text-[10px]"></i></button>`;
+
+            menuData.forEach((cat) => {
+                let itemsHtml = '';
+                cat.items.forEach(item => {
+                    itemsHtml += `
+                        <div class="group flex flex-row items-center justify-between p-4 bg-white rounded-xl border border-slate-200 shadow-sm hover:shadow-md hover:border-brand/30 transition-all duration-300 cursor-pointer" onclick="openProductModal(${item.id})">
+                            <div class="flex flex-col flex-1 pr-3 h-full justify-center">
+                                <h3 class="text-sm md:text-base font-bold text-slate-800 group-hover:text-brand transition-colors">${item.name}</h3>
+                                <p class="text-[11px] md:text-xs font-medium text-slate-500 mt-1 line-clamp-2 leading-relaxed">${item.desc}</p>
+                                <div class="mt-2 text-sm md:text-base font-extrabold text-brand">${formatCurrency(item.price)}</div>
+                            </div>
+                            <div class="w-20 h-20 md:w-24 md:h-24 rounded-lg overflow-hidden bg-slate-50 border border-slate-100 flex-shrink-0 relative">
+                                <img src="${item.img}" class="w-full h-full object-cover opacity-90 group-hover:scale-105 transition-transform duration-500">
+                            </div>
+                        </div>`;
+                });
+                
+                html += `<div id="${cat.id}" class="scroll-mt-category pt-6 pb-4 relative">
+                            <h2 class="font-bold text-lg text-slate-900 mb-4 tracking-tight flex items-center gap-2"><i class="fa-solid fa-bookmark text-brand text-sm"></i> ${cat.category}</h2>
+                            <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-3 md:gap-4">${itemsHtml}</div>
+                         </div>`;
+            });
+            container.innerHTML = html;
+        }
+
+        function findItem(id) { 
+            for (let cat of menuData) for (let item of cat.items) if (item.id === id) return item; 
+        }
+
+        function openProductModal(id) {
+            const demoBtn = document.getElementById('btn-demo-mode');
+            if(demoBtn) demoBtn.style.display = 'none';
+
+            currentSelection = findItem(id);
+            currentModalQtd = 1;
+            
+            document.getElementById('modal-img').src = currentSelection.img;
+            document.getElementById('modal-title').innerText = currentSelection.name;
+            document.getElementById('modal-desc').innerText = currentSelection.desc;
+            document.getElementById('modal-base-price').innerText = formatCurrency(currentSelection.price);
+            
+            const upsellSection = document.getElementById('upsell-section');
+            if (currentSelection.hasUpsell) {
+                upsellSection.classList.remove('hidden');
+                const toppingsHtml = toppingsData.map(top => `
+                    <label class="flex items-center justify-between p-3 border border-slate-200 rounded-lg cursor-pointer bg-white hover:bg-slate-50 has-[:checked]:border-brand has-[:checked]:bg-brandLight transition-all">
+                        <div class="flex items-center gap-2">
+                            <input type="checkbox" value="${top.id}" onchange="updateModalPrice()" class="w-4 h-4 accent-brand rounded border-slate-300">
+                            <span class="text-xs font-bold text-slate-700">${top.name}</span>
+                        </div>
+                        <span class="text-xs font-extrabold text-brand">+ ${formatCurrency(top.price)}</span>
+                    </label>
+                `).join('');
+                document.getElementById('toppings-list').innerHTML = toppingsHtml;
+            } else {
+                upsellSection.classList.add('hidden');
+                document.getElementById('toppings-list').innerHTML = ''; 
+            }
+            
+            updateModalPrice();
+            const modal = document.getElementById('product-modal');
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+        }
+
+        function closeProductModal() { 
+            const modal = document.getElementById('product-modal');
+            modal.classList.add('hidden'); 
+            modal.classList.remove('flex');
+            
+            const demoBtn = document.getElementById('btn-demo-mode');
+            if(demoBtn && isDemoMode) demoBtn.style.display = 'flex';
+        }
+
+        function changeModalQtd(delta) {
+            if (currentModalQtd + delta > 0) { currentModalQtd += delta; updateModalPrice(); }
+        }
+        
+        function updateModalPrice() {
+            let basePrice = currentSelection.price;
+            let toppingsPrice = 0;
+            if (currentSelection.hasUpsell) {
+                document.querySelectorAll('#toppings-list input:checked').forEach(box => { 
+                    const top = toppingsData.find(t => t.id == box.value); 
+                    if(top) toppingsPrice += top.price; 
+                });
+            }
+            const total = (basePrice + toppingsPrice) * currentModalQtd;
+            document.getElementById('modal-qtd').innerText = currentModalQtd;
+            document.getElementById('modal-total-price').innerText = formatCurrency(total);
+        }
+
+        function confirmAddToCart() {
+            const myToppings = []; let toppingsTotal = 0;
+            if (currentSelection.hasUpsell) {
+                document.querySelectorAll('#toppings-list input:checked').forEach(box => { 
+                    const top = toppingsData.find(t => t.id == box.value); 
+                    if(top) { myToppings.push(top); toppingsTotal += top.price; } 
+                });
+            }
+            const unitPriceWithToppings = currentSelection.price + toppingsTotal;
+            cart.push({ uid: Date.now(), name: currentSelection.name, unitPrice: unitPriceWithToppings, price: unitPriceWithToppings * currentModalQtd, toppings: myToppings, qty: currentModalQtd });
+            closeProductModal(); updateCartUI(); showToast("Adicionado à sacola!");
+        }
+
+        function removeFromCart(uid) { 
+            const index = cart.findIndex(i => i.uid === uid); 
+            if (index > -1) {
+                cart.splice(index, 1); 
+                updateCartUI(); 
+            }
+        }
+
+        function updateCartUI() {
+            const totalQty = cart.reduce((acc, item) => acc + item.qty, 0);
+            const totalPrice = cart.reduce((acc, item) => acc + item.price, 0);
+            
+            document.getElementById('cart-count').innerText = totalQty; 
+            document.getElementById('cart-total-float').innerText = formatCurrency(totalPrice); 
+            document.getElementById('checkout-final-total').innerText = formatCurrency(totalPrice);
+            
+            const floatBtn = document.getElementById('cart-float-btn'); 
+            const checkoutPanel = document.getElementById('checkout-panel');
+            const screenMain = document.getElementById('screen-main');
+            
+            const itemsContainer = document.getElementById('cart-items');
+            if (cart.length === 0) { 
+                itemsContainer.innerHTML = ''; 
+            } else { 
+                itemsContainer.innerHTML = cart.map(item => `
+                    <div class="flex justify-between items-start py-3 border-b border-slate-100 last:border-0">
+                        <div class="flex-1 pr-3">
+                            <div class="text-sm font-bold text-slate-800"><span class="text-brand mr-1 bg-brandLight px-1.5 py-0.5 rounded">${item.qty}x</span> ${item.name}</div>
+                            ${item.toppings.length ? `<div class="text-[10px] font-medium text-slate-500 mt-1 pl-2.5 border-l-2 border-slate-200 space-y-0.5">${item.toppings.map(t => `+ ${t.name}`).join('<br>')}</div>` : ''}
+                            <div class="text-sm font-extrabold text-brand mt-1.5">${formatCurrency(item.price)}</div>
+                        </div>
+                        <button onclick="removeFromCart(${item.uid})" class="text-slate-400 hover:text-red-600 hover:bg-red-50 w-8 h-8 rounded-lg flex items-center justify-center transition-all"><i class="fa-regular fa-trash-can text-sm"></i></button>
+                    </div>
+                `).join(''); 
+            }
+
+            if (totalQty > 0) {
+                floatBtn.classList.remove('translate-y-32');
+                checkoutPanel.classList.remove('md:translate-x-full');
+                screenMain.classList.add('md:pr-[400px]');
+            } else {
+                floatBtn.classList.add('translate-y-32');
+                checkoutPanel.classList.add('md:translate-x-full');
+                screenMain.classList.remove('md:pr-[400px]');
+                toggleCheckout(false);
+            }
+        }
+
+        function toggleCheckout(show) { 
+            const panel = document.getElementById('checkout-panel');
+            const overlay = document.getElementById('checkout-overlay');
+            const demoBtn = document.getElementById('btn-demo-mode');
+
+            if(show) {
+                overlay.classList.remove('hidden');
+                setTimeout(() => overlay.classList.remove('opacity-0'), 10);
+                panel.classList.remove('translate-y-full');
+                if(demoBtn) demoBtn.style.display = 'none';
+            } else {
+                overlay.classList.add('opacity-0');
+                setTimeout(() => overlay.classList.add('hidden'), 300);
+                panel.classList.add('translate-y-full');
+                if(demoBtn) demoBtn.style.display = 'flex';
+            }
+        }
+
+        function toggleOrderType() { 
+            const isDelivery = document.querySelector('input[name="order-type"]:checked').value === 'delivery'; 
+            const addressBox = document.getElementById('address-box'); 
+            isDelivery ? addressBox.classList.remove('hidden') : addressBox.classList.add('hidden'); 
+        }
+        
+        function togglePaymentDetails() { 
+            const method = document.querySelector('input[name="pay-type"]:checked').value; 
+            const changeBox = document.getElementById('change-box'); 
+            const pixBox = document.getElementById('pix-box');
+            
+            changeBox.classList.add('hidden'); 
+            pixBox.classList.add('hidden');
+
+            if(method === 'Dinheiro') {
+                changeBox.classList.remove('hidden');
+            } else if (method === 'Pix') {
+                pixBox.classList.remove('hidden');
+            }
+        }
+
+        function copyPix() {
+            const pixInput = document.getElementById('pix-key-input');
+            pixInput.select();
+            pixInput.setSelectionRange(0, 99999); 
+            navigator.clipboard.writeText(pixInput.value);
+            showToast("Chave PIX copiada!");
+        }
+        
+        function showToast(msg) { 
+            const toast = document.getElementById('toast'); 
+            document.getElementById('toast-msg').innerText = msg;
+            toast.classList.remove('opacity-0', '-translate-y-4'); 
+            setTimeout(() => toast.classList.add('opacity-0', '-translate-y-4'), 2500); 
+        }
+
+        function sendWhatsAppOrder() {
+            if (cart.length === 0) { alert("Sua sacola está vazia!"); return; }
+            const nome = document.getElementById('inp-nome').value.trim();
+            if (!nome) { alert("Por favor, preencha o seu nome."); return; }
+
+            let text = `NOVO PEDIDO - ADEGA EXPRESS\n--------------------------------\nCLIENTE: ${nome}\n\n[ ITENS DO PEDIDO ]\n`;
+            cart.forEach(item => { 
+                text += `- ${item.qty}x ${item.name}\n`; 
+                if(item.toppings.length > 0) item.toppings.forEach(t => text += `   + ${t.name}\n`); 
+                text += `   Valor: ${formatCurrency(item.price)}\n\n`; 
+            });
+
+            const orderType = document.querySelector('input[name="order-type"]:checked').value;
+            if (orderType === 'delivery') {
+                const rua = document.getElementById('inp-rua').value.trim(); const num = document.getElementById('inp-num').value.trim(); const bairro = document.getElementById('inp-bairro').value.trim();
+                if(!rua || !num || !bairro) { alert("Por favor, preencha todos os campos do endereço."); return; }
+                text += `[ DADOS DE ENTREGA ]\nRua: ${rua}, ${num}\nBairro: ${bairro}\n\n`;
+            } else { text += `[ RECEBIMENTO ]\nCliente ira retirar no balcao.\n\n`; }
+            
+            const payType = document.querySelector('input[name="pay-type"]:checked').value;
+            if (payType === 'Pix') {
+                text += `[ PAGAMENTO ]\nMetodo: Pix\nStatus: Comprovante será enviado a seguir.\n`;
+            } else if (payType === 'Cartão') {
+                text += `[ PAGAMENTO ]\nMetodo: Cartão (Levar Maquininha)\n`;
+            } else if (payType === 'Dinheiro') { 
+                const troco = document.getElementById('inp-troco').value.trim(); 
+                text += `[ PAGAMENTO ]\nMetodo: Dinheiro\n`;
+                text += troco ? `Troco para: R$ ${troco}\n` : `Nao precisa de troco.\n`; 
+            }
+            
+            text += `--------------------------------\nTOTAL: ${document.getElementById('checkout-final-total').innerText}\n`;
+            
+            window.open(`https://wa.me/${WHATSAPP_NUMBER}?text=${encodeURIComponent(text)}`, '_blank');
+        }
+    </script>
+</body>
+</html>
